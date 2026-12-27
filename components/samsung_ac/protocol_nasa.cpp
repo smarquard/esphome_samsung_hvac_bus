@@ -131,7 +131,7 @@ namespace esphome
             Address address;
             address.klass = AddressClass::WiFiKit;
             address.channel = 0;
-            address.address = 0xFE;
+            address.address = 0xFF;
             return address;
         }
 
