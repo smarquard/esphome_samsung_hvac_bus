@@ -78,6 +78,8 @@ namespace esphome
         this->flow_control_pin_ = flow_control_pin;
       }
 
+      void set_device_address(const std::string &address);
+
       void set_flow_control_tx_delay_ms(uint32_t value)
       {
         this->flow_control_tx_delay_ms_ = value;

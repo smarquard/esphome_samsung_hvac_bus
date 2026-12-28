@@ -126,13 +126,16 @@ namespace esphome
             return crc;
         };
 
+        static Address my_address{AddressClass::JIGTester, 0xFF, 0};
+
         Address Address::get_my_address()
         {
-            Address address;
-            address.klass = AddressClass::WiFiKit;
-            address.channel = 0;
-            address.address = 0xFF;
-            return address;
+            return my_address;
+        }
+
+        void Address::set_my_address(const Address &address)
+        {
+            my_address = address;
         }
 
         Address Address::parse(const std::string &str)
