@@ -1,3 +1,5 @@
+import re
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import (
@@ -73,6 +75,7 @@ CLIMATE_SCHEMA = climate.climate_schema(Samsung_AC_Climate)
 
 CONF_DEVICE_ID = "samsung_ac_device_id"
 CONF_DEVICE_ADDRESS = "address"
+CONF_LOCAL_DEVICE_ADDRESS = "device_address"
 CONF_DEVICE_ROOM_TEMPERATURE = "room_temperature"
 CONF_DEVICE_ROOM_TEMPERATURE_OFFSET = "room_temperature_offset"
 CONF_DEVICE_TARGET_TEMPERATURE = "target_temperature"
@@ -105,6 +108,7 @@ CONF_DEVICE_OUT_SENSOR_VOLTAGE = "outdoor_voltage"
 CONF_MAP_AUTO_TO_HEAT_COOL = "map_auto_to_heat_cool"
 CONF_DEBUG_LOG_MESSAGES_ON_CHANGE = "debug_log_messages_on_change"
 CONF_NON_NASA_TX_DELAY_MS = "non_nasa_tx_delay_ms"
+CONF_FLOW_CONTROL_TX_DELAY_MS = "flow_control_tx_delay_ms"
 CONF_DEVICE_FILTER_RESET = "filter_reset"
 CONF_DEVICE_FILTER_WARNING = "filter_warning"
 CONF_DEVICE_DEFROSTING = "defrosting"
@@ -293,8 +297,6 @@ def error_code_sensor_schema(message: int):
 
 def validate_device(config):
     if CONF_DEVICE_DISPLAY_LIGHT in config:
-        import re
-
         if not re.fullmatch(r"20\.[0-9a-fA-F]{2}\.[0-9a-fA-F]{2}", config[CONF_DEVICE_ADDRESS]):
             raise cv.Invalid("display_light is only supported for NASA indoor devices (20.cc.aa)")
         config[CONF_DEVICE_ADDRESS] = config[CONF_DEVICE_ADDRESS].lower()
@@ -487,12 +489,24 @@ NON_NASA_POWER_SOURCES = {
 CONF_DEBUG_LOG_UNDEFINED_MESSAGES = "debug_log_undefined_messages"
 
 
+def validate_local_device_address(value):
+    value = cv.string(value)
+    if not re.fullmatch(r"[0-9a-fA-F]{2}\.[0-9a-fA-F]{2}\.[0-9a-fA-F]{2}", value):
+        raise cv.Invalid("device_address must be a NASA address in the format kk.cc.aa")
+    return value.lower()
+
+
 CONFIG_SCHEMA = (
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(Samsung_AC),
             # cv.Optional(CONF_PAUSE, default=False): cv.boolean,
+            cv.Optional(CONF_LOCAL_DEVICE_ADDRESS, default="80.ff.00"): validate_local_device_address,
             cv.Optional(CONF_FLOW_CONTROL_PIN): pins.gpio_output_pin_schema,
+            # Keep the converted microsecond value within uint32_t.
+            cv.Optional(CONF_FLOW_CONTROL_TX_DELAY_MS, default=0): cv.int_range(
+                min=0, max=4294967
+            ),
             cv.Optional(CONF_DEBUG_MQTT_HOST, default=""): cv.string,
             cv.Optional(CONF_DEBUG_MQTT_PORT, default=1883): cv.int_,
             cv.Optional(CONF_DEBUG_MQTT_USERNAME, default=""): cv.string,
@@ -864,12 +878,14 @@ async def to_code(config):
 
     # Mapping of config keys to their corresponding methods
     config_actions = {
+        CONF_LOCAL_DEVICE_ADDRESS: var.set_device_address,
         CONF_DEBUG_LOG_MESSAGES: var.set_debug_log_messages,
         CONF_DEBUG_LOG_MESSAGES_RAW: var.set_debug_log_messages_raw,
         CONF_NON_NASA_KEEPALIVE: var.set_non_nasa_keepalive,
         CONF_NON_NASA_POWER_SOURCE: var.set_non_nasa_power_source,
         CONF_NON_NASA_MAINS_VOLTAGE: var.set_non_nasa_mains_voltage,
         CONF_NON_NASA_TX_DELAY_MS: var.set_non_nasa_tx_delay_ms,
+        CONF_FLOW_CONTROL_TX_DELAY_MS: var.set_flow_control_tx_delay_ms,
         CONF_DEBUG_LOG_UNDEFINED_MESSAGES: var.set_debug_log_undefined_messages,
         CONF_DEBUG_LOG_MESSAGES_ON_CHANGE: var.set_debug_log_messages_on_change,
     }

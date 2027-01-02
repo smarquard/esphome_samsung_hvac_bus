@@ -78,6 +78,13 @@ namespace esphome
         this->flow_control_pin_ = flow_control_pin;
       }
 
+      void set_device_address(const std::string &address);
+
+      void set_flow_control_tx_delay_ms(uint32_t value)
+      {
+        this->flow_control_tx_delay_ms_ = value;
+      }
+
       void set_debug_mqtt(std::string host, int port, std::string username, std::string password)
       {
         debug_mqtt_host = host;
@@ -340,6 +347,7 @@ namespace esphome
 
       // settings from yaml
       GPIOPin *flow_control_pin_{nullptr};
+      uint32_t flow_control_tx_delay_ms_{0};
       std::string debug_mqtt_host = "";
       uint16_t debug_mqtt_port = 1883;
       std::string debug_mqtt_username = "";
